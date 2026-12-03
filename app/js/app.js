@@ -888,6 +888,27 @@
     }
     renderList();
     watchLocalVersion();
+    setupInstall();
+  }
+
+  // ------------------------------------------------------------------ installation (app avec sa propre icône)
+  // En ligne (https), Chrome peut installer l'app comme une vraie application : icône dans le Dock,
+  // fenêtre à elle, ouverture sans connexion. Le bouton n'apparaît que si Chrome le propose.
+  function setupInstall() {
+    if (location.protocol !== 'https:' || !('serviceWorker' in navigator)) return;
+    navigator.serviceWorker.register('sw.js').catch((e) => log('Installation hors connexion impossible : ' + e.message));
+    let deferred = null;
+    const btn = $('#btnInstall');
+    window.addEventListener('beforeinstallprompt', (ev) => { ev.preventDefault(); deferred = ev; btn.hidden = false; });
+    window.addEventListener('appinstalled', () => { deferred = null; btn.hidden = true; log('App installée sur cet ordinateur.'); });
+    btn.addEventListener('click', async () => {
+      if (!deferred) return;
+      deferred.prompt();
+      const choice = await deferred.userChoice.catch(() => null);
+      log('Installation : ' + (choice ? choice.outcome : 'annulée'));
+      deferred = null;
+      btn.hidden = true;
+    });
   }
 
   init();
