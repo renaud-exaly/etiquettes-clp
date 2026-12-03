@@ -1,10 +1,10 @@
 /* Étiquettes CLP — service worker : permet d'installer l'app et de l'ouvrir sans connexion.
    Fichiers de l'app : réseau d'abord (toujours la dernière version), copie locale si hors connexion.
    pdf.js (cdnjs, version figée) : copie locale d'abord. */
-const CACHE = 'etiquettes-clp-1';
+const CACHE = 'etiquettes-clp-2';
 const PDFJS = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/';
 const CORE = [
-  './', 'index.html', 'style.css', 'js/app.js', 'js/clp.js', 'js/printer.js', 'lib/lzma.js',
+  './', 'index.html', 'style.css', 'js/app.js', 'js/clp.js', 'js/libre.js', 'js/printer.js', 'lib/lzma.js',
   'manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png',
   PDFJS + 'pdf.min.js', PDFJS + 'pdf.worker.min.js',
 ];

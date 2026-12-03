@@ -13,6 +13,7 @@
   <script src="lib/lzma.js"></script>
   <script src="js/printer.js"></script>
   <script src="js/clp.js"></script>
+  <script src="js/libre.js"></script>
   <script src="js/app.js" defer></script>
 </head>
 <body>
@@ -30,7 +31,12 @@
 
   <main>
     <aside class="list">
+      <nav class="mode-tabs">
+        <button type="button" data-mode="clp" class="on">Fragrances CLP</button>
+        <button type="button" data-mode="libre" title="Prix pour les marchés, ou tout autre texte">Étiquettes libres</button>
+      </nav>
       <input id="search" type="search" placeholder="Rechercher une fragrance…" autocomplete="off">
+      <div id="clpTools">
       <div class="import-row">
         <button id="btnImportFolder" class="import-btn small" title="Ajoute toutes les fiches PDF d’un dossier (les sous-dossiers « Archives » sont ignorés)">+ Importer un dossier de fiches</button>
         <button id="btnImport" class="import-btn small" title="Ajoute une ou plusieurs fiches de sécurité (PDF)">+ Ajouter des PDF</button>
@@ -38,7 +44,18 @@
       <input id="fileInput" type="file" accept="application/pdf,.pdf" multiple hidden>
       <input id="folderInput" type="file" webkitdirectory multiple hidden>
       <p id="importMsg" class="import-msg small" hidden></p>
+      </div>
+      <div id="libreTools" hidden>
+        <div class="import-row">
+          <button id="btnNewLabel" class="import-btn small" title="Crée une étiquette vide : vous écrivez vos lignes de texte">+ Nouvelle étiquette vierge</button>
+        </div>
+        <p id="libreMsg" class="import-msg small" hidden></p>
+      </div>
       <div id="products" class="products"><p class="muted pad">Chargement de la bibliothèque…</p></div>
+      <div id="libreFoot" class="list-foot" hidden>
+        <button id="btnPrintAll" class="primary">Imprimer toutes</button>
+        <p class="muted small">Le chiffre à droite de chaque étiquette est son nombre d’exemplaires. Mettez 0 pour ne pas l’imprimer.</p>
+      </div>
     </aside>
 
     <section class="center">
@@ -59,8 +76,25 @@
           <button id="btnPrint" class="primary big">Imprimer</button>
           <button id="btnAddQueue" class="ghost">Ajouter à la série</button>
         </div>
-        <div id="printMsg" class="print-msg"></div>
       </div>
+      <div id="libreEmpty" class="empty" hidden>
+        <p>Vos étiquettes à vous : prix pour les marchés, ou tout autre texte.</p>
+        <p class="muted">Cliquez sur « + Nouvelle étiquette vierge », à gauche, et écrivez vos lignes de texte.<br>
+          L’étiquette s’enregistre toute seule : vous la créez une fois, elle reste dans la liste.<br>
+          « Dupliquer » en fait une copie avec la même présentation, pour le prix d’un autre article.<br>
+          « Imprimer toutes » imprime toute la liste en une fois.</p>
+      </div>
+      <div id="customView" hidden>
+        <h2 id="cName"></h2>
+        <div class="preview-wrap"><canvas id="cPreview"></canvas></div>
+        <div id="cInfo" class="muted small center-text"></div>
+        <div class="print-row">
+          <label class="qty">Quantité <input id="cQty" type="number" min="1" max="500" value="1"></label>
+          <button id="btnCPrint" class="primary big">Imprimer</button>
+          <button id="btnCAddQueue" class="ghost">Ajouter à la série</button>
+        </div>
+      </div>
+      <div id="printMsg" class="print-msg"></div>
       <div id="queueBox" class="queue" hidden>
         <h3>Série à imprimer</h3>
         <ul id="queue"></ul>
@@ -93,6 +127,24 @@
       </div>
       <div class="row"><button id="btnRemoveLocal" class="ghost small danger">Retirer cette fiche de la bibliothèque</button></div>
       <p id="validInfo" class="muted small"></p>
+    </aside>
+
+    <aside class="editor" id="customEditor" hidden>
+      <h3>Étiquette libre</h3>
+      <p class="muted small">Chaque modification est enregistrée tout de suite.</p>
+      <label>Nom dans la liste <small>(facultatif)</small> <input id="cTitle" placeholder="Sinon, le texte de l’étiquette" autocomplete="off"></label>
+      <fieldset><legend>Lignes de texte</legend>
+        <div id="cLines"></div>
+        <button type="button" id="btnAddLine" class="ghost small">+ Ajouter une ligne</button>
+      </fieldset>
+      <fieldset><legend>Mise en page</legend>
+        <label>Cadre <select id="cFrame"></select></label>
+        <label>Position du texte <select id="cValign"></select></label>
+      </fieldset>
+      <div class="row">
+        <button type="button" id="btnCDuplicate" class="ghost small" title="Crée une copie à modifier : pratique pour le prix d’un autre article, avec la même présentation">Dupliquer</button>
+        <button type="button" id="btnCDelete" class="ghost small danger">Supprimer</button>
+      </div>
     </aside>
   </main>
 
@@ -152,7 +204,7 @@
       </section>
 
       <section data-pane="backup" hidden>
-        <p class="muted small">La bibliothèque (les PDF), vos réglages et vos étiquettes validées sont gardés par Chrome,
+        <p class="muted small">La bibliothèque (les PDF), vos réglages, vos étiquettes validées et vos étiquettes libres sont gardés par Chrome,
           sur cet ordinateur. Une sauvegarde est un seul fichier qui contient tout : gardez-en une copie, et utilisez-la
           pour retrouver vos fiches sur un autre ordinateur.</p>
         <div class="row">

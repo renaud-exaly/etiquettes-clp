@@ -20,6 +20,8 @@
     selectedId: null,
     printer: null,
     queue: [],
+    mode: 'clp', // 'clp' : fragrances (fiches de sécurité) ; 'libre' : étiquettes libres
+    customId: null,
   };
 
   // ------------------------------------------------------------------ utilitaires
@@ -221,6 +223,7 @@
 
   // ------------------------------------------------------------------ liste
   function renderList() {
+    if (state.mode === 'libre') return renderLibreList();
     const q = $('#search').value.trim().toLowerCase();
     const all = library();
     const items = all.filter((p) => !q || p.name.toLowerCase().includes(q));
@@ -247,6 +250,9 @@
   }
 
   $('#products').addEventListener('click', (ev) => {
+    if (ev.target.closest('.copies')) return;
+    const lib = ev.target.closest('[data-cid]');
+    if (lib) { selectCustom(lib.dataset.cid); return; }
     const qp = ev.target.closest('[data-print]');
     if (qp) { ev.stopPropagation(); const id = qp.dataset.print; select(id).then(() => doPrint([{ id, qty: 1 }])); return; }
     const el = ev.target.closest('.prod');
@@ -259,9 +265,7 @@
     state.selectedId = id;
     renderList();
     const p = product(id);
-    $('#emptyState').hidden = true;
-    $('#labelView').hidden = false;
-    $('#editor').hidden = false;
+    showViews();
     $('#pName').textContent = shortName(p);
     showSdsLink(id, p);
     if (!entry(id).parsed) {
@@ -437,9 +441,7 @@
     saveStore();
     renderQueue();
     renderList();
-    $('#labelView').hidden = true;
-    $('#editor').hidden = true;
-    $('#emptyState').hidden = false;
+    showViews();
   });
 
   // ------------------------------------------------------------------ import de fiches PDF dans la bibliothèque
@@ -587,8 +589,7 @@
     const total = items.reduce((a, b) => a + b.qty, 0);
     let n = 0;
     for (const it of items) {
-      const f = fitLabel(it.id);
-      const r = CLP.render(f.content, f.st);
+      const r = renderItem(it.id);
       const L = Katasymbol.bitmapToLines(r.bitmap, r.w, r.h, !!s.rotate180);
       let normal = null;
       for (let k = 0; k < it.qty; k++) {
@@ -602,9 +603,10 @@
   }
 
   async function doPrint(items) {
-    items = items.filter((i) => i.qty > 0);
+    items = items.filter((i) => i.qty > 0 && (isCustom(i.id) ? customLabel(i.id) : product(i.id)));
     if (!items.length) return;
     for (const it of items) {
+      if (isCustom(it.id)) continue;
       if (!entry(it.id).validated) {
         if (it.id === state.selectedId) validate(it.id);
         else { setPrintMsg(`${shortName(product(it.id))} : données pas encore validées.`, 'bad'); return; }
@@ -612,7 +614,7 @@
     }
     refresh();
     renderList();
-    const btns = ['#btnPrint', '#btnPrintQueue'].map((s) => $(s));
+    const btns = ['#btnPrint', '#btnPrintQueue', '#btnCPrint', '#btnPrintAll'].map((s) => $(s));
     btns.forEach((b) => (b.disabled = true));
     try {
       setPrintMsg('Connexion à l’imprimante…');
@@ -620,7 +622,7 @@
       if (!pr) { setPrintMsg('Aucune imprimante choisie.', 'bad'); return; }
       const pages = buildPages(items);
       const total = pages.length;
-      log(`Impression de ${total} étiquette(s) : ${items.map((i) => shortName(product(i.id)) + ' ×' + i.qty).join(', ')} — ${pages.map((p) => p.reduce((a, c) => a + c.length, 0)).slice(0, 3).join('/')} octets`);
+      log(`Impression de ${total} étiquette(s) : ${items.map((i) => itemName(i.id) + ' ×' + i.qty).join(', ')} — ${pages.map((p) => p.reduce((a, c) => a + c.length, 0)).slice(0, 3).join('/')} octets`);
       setPrintMsg(`Envoi 0/${total}…`);
       const s = state.settings;
       await pr.print(pages, {
@@ -628,7 +630,7 @@
         onProgress: ({ sent, total: t, printed }) => setPrintMsg(printed !== undefined ? `Impression… ${Math.min(printed, t)}/${t}` : `Envoi ${sent}/${t}…`),
       });
       setPrintMsg(`✓ ${total} étiquette${total > 1 ? 's' : ''} imprimée${total > 1 ? 's' : ''}.`, 'ok');
-      state.store.history = [{ date: new Date().toISOString(), items: items.map((i) => ({ id: i.id, name: shortName(product(i.id)), qty: i.qty })) }, ...(state.store.history || [])].slice(0, 300);
+      state.store.history = [{ date: new Date().toISOString(), items: items.map((i) => ({ id: i.id, name: itemName(i.id), qty: i.qty })) }, ...(state.store.history || [])].slice(0, 300);
       saveStore();
     } catch (e) {
       log('Erreur d’impression : ' + (e.stack || e.message));
@@ -636,6 +638,7 @@
       if (state.printer && !state.printer.connected) setPrinter(null);
     } finally {
       btns.forEach((b) => (b.disabled = false));
+      updatePrintAll();
     }
   }
 
@@ -646,16 +649,21 @@
 
   // Série
   function renderQueue() {
+    state.queue = state.queue.filter((q) => (isCustom(q.id) ? customLabel(q.id) : product(q.id)));
     $('#queueBox').hidden = !state.queue.length;
-    $('#queue').innerHTML = state.queue.map((q, i) => `<li>${esc(shortName(product(q.id)))} × ${q.qty} <button class="ghost small" data-rm="${i}">retirer</button></li>`).join('');
+    $('#queue').innerHTML = state.queue.map((q, i) => `<li>${esc(itemName(q.id))} × ${q.qty} <button class="ghost small" data-rm="${i}">retirer</button></li>`).join('');
+  }
+  function addToQueue(id, qty) {
+    const ex = state.queue.find((q) => q.id === id);
+    if (ex) ex.qty += qty; else state.queue.push({ id, qty });
+    renderQueue();
   }
   $('#btnAddQueue').addEventListener('click', () => {
     const qty = Math.max(1, parseInt($('#qty').value, 10) || 1);
     const id = state.selectedId;
     if (!entry(id).validated) validate(id);
-    const ex = state.queue.find((q) => q.id === id);
-    if (ex) ex.qty += qty; else state.queue.push({ id, qty });
-    renderQueue(); refresh(); renderList();
+    addToQueue(id, qty);
+    refresh(); renderList();
   });
   $('#queue').addEventListener('click', (ev) => { const b = ev.target.closest('[data-rm]'); if (b) { state.queue.splice(+b.dataset.rm, 1); renderQueue(); } });
   $('#btnClearQueue').addEventListener('click', () => { state.queue = []; renderQueue(); });
@@ -694,6 +702,274 @@
     });
     navigator.hid.addEventListener('connect', () => { ensurePrinter(false).catch(() => {}); });
   }
+
+  // ------------------------------------------------------------------ étiquettes libres (prix des marchés…)
+  // Créées une fois depuis un modèle vierge, gardées avec la bibliothèque (state.store.labels),
+  // imprimées une par une, ou toutes en même temps avec leur nombre d'exemplaires.
+  const MODE_KEY = 'etiquettes-clp-mode';
+  const isCustom = (id) => typeof id === 'string' && id.startsWith('C-');
+  function labels() { return (state.store.labels = state.store.labels || []); }
+  function customLabel(id) { return labels().find((l) => l.id === id); }
+  function labelName(l) {
+    return (l.name || '').trim() || l.lines.map((x) => (x.text || '').trim()).filter(Boolean).join(' · ') || 'Étiquette vierge';
+  }
+  function itemName(id) {
+    if (isCustom(id)) { const l = customLabel(id); return l ? labelName(l) : 'Étiquette supprimée'; }
+    const p = product(id);
+    return p ? shortName(p) : id;
+  }
+  function renderItem(id) {
+    if (isCustom(id)) return Libre.render(customLabel(id), renderSettings());
+    const f = fitLabel(id);
+    return CLP.render(f.content, f.st);
+  }
+  const newId = () => 'C-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+  function newLine(over) { return { text: '', size: 4, font: 'avenir', bold: false, italic: false, align: 'center', ...over }; }
+  function blankLabel() {
+    const now = new Date().toISOString();
+    return {
+      id: newId(), name: '', copies: 1, frame: 'none', valign: 'middle', createdAt: now, updatedAt: now,
+      lines: [
+        newLine({ ph: 'Nom de l’article, ex. Bougie Vanille 180 g' }),
+        newLine({ size: 7.5, bold: true, ph: 'Prix, ex. 12,00 €' }),
+      ],
+    };
+  }
+
+  function setMode(m, { remember = true } = {}) {
+    state.mode = m === 'libre' ? 'libre' : 'clp';
+    if (remember) { try { localStorage.setItem(MODE_KEY, state.mode); } catch (e) { /* pas grave */ } }
+    const clp = state.mode === 'clp';
+    $$('.mode-tabs button').forEach((b) => b.classList.toggle('on', b.dataset.mode === state.mode));
+    $('#clpTools').hidden = !clp;
+    $('#libreTools').hidden = clp;
+    $('#libreFoot').hidden = clp;
+    $('#search').placeholder = clp ? 'Rechercher une fragrance…' : 'Rechercher une étiquette…';
+    renderList();
+    showViews();
+    if (!clp && state.customId) { fillCustomEditor(); refreshCustom(); }
+  }
+  $$('.mode-tabs button').forEach((b) => b.addEventListener('click', () => setMode(b.dataset.mode)));
+
+  // Panneaux du centre et de droite selon le mode et la sélection.
+  function showViews() {
+    const clp = state.mode === 'clp';
+    const hasClp = clp && !!state.selectedId && !!product(state.selectedId);
+    const hasLib = !clp && !!state.customId && !!customLabel(state.customId);
+    $('#emptyState').hidden = !clp || hasClp;
+    $('#labelView').hidden = !hasClp;
+    $('#editor').hidden = !hasClp;
+    $('#libreEmpty').hidden = clp || hasLib;
+    $('#customView').hidden = !hasLib;
+    $('#customEditor').hidden = !hasLib;
+  }
+
+  // Vignettes de la liste, gardées tant que l'étiquette ne change pas.
+  const thumbs = new Map();
+  function thumbKey(l) {
+    const s = state.settings;
+    return JSON.stringify([l.lines, l.frame, l.valign, s.width, s.length, s.threshold]);
+  }
+  function thumb(l, r) {
+    const key = thumbKey(l);
+    const c = thumbs.get(l.id);
+    if (!r && c && c.key === key) return c.url;
+    const url = (r || renderItem(l.id)).canvas.toDataURL();
+    thumbs.set(l.id, { key, url });
+    return url;
+  }
+
+  function renderLibreList() {
+    const q = $('#search').value.trim().toLowerCase();
+    const all = labels();
+    const items = all.filter((l) => !q || [labelName(l), ...l.lines.map((x) => x.text)].join(' ').toLowerCase().includes(q));
+    let html = '';
+    if (items.length) html = `<div class="list-head">Étiquettes libres · ${all.length}</div>` + items.map(libreRow).join('');
+    else if (all.length) html = '<p class="muted pad">Aucune étiquette ne correspond.</p>';
+    else html = '<p class="muted pad">Aucune étiquette pour l’instant. Cliquez sur « + Nouvelle étiquette vierge ».</p>';
+    $('#products').innerHTML = html;
+    updateLibPill();
+    updatePrintAll();
+  }
+  function libreRow(l) {
+    return `<div class="prod lib ${l.id === state.customId ? 'sel' : ''}" data-cid="${l.id}">
+      <img class="thumb" alt="" src="${thumb(l)}">
+      <div class="nm"><b>${esc(labelName(l))}</b></div>
+      <label class="copies" title="Nombre d’exemplaires imprimés par « Imprimer toutes » (0 : pas imprimée)">×<input type="number" min="0" max="500" value="${+l.copies || 0}" data-copies="${l.id}"></label>
+    </div>`;
+  }
+  const printable = (l) => l.lines.some((x) => (x.text || '').trim()) || (l.frame && l.frame !== 'none');
+  function printAllItems() {
+    return labels().filter((l) => (+l.copies || 0) > 0 && printable(l)).map((l) => ({ id: l.id, qty: Math.min(500, +l.copies) }));
+  }
+  function updatePrintAll() {
+    const n = printAllItems().reduce((a, i) => a + i.qty, 0);
+    const b = $('#btnPrintAll');
+    b.textContent = n ? `Imprimer toutes · ${n} étiquette${n > 1 ? 's' : ''}` : 'Imprimer toutes';
+    b.disabled = !n;
+  }
+  $('#products').addEventListener('input', (ev) => {
+    const inp = ev.target.closest('[data-copies]');
+    const l = inp && customLabel(inp.dataset.copies);
+    if (!l) return;
+    l.copies = Math.max(0, Math.min(500, parseInt(inp.value, 10) || 0));
+    saveStore();
+    updatePrintAll();
+  });
+
+  function selectCustom(id) {
+    state.customId = id;
+    renderList();
+    showViews();
+    fillCustomEditor();
+    refreshCustom();
+  }
+
+  function refreshCustom() {
+    const l = customLabel(state.customId);
+    if (!l) return;
+    const r = renderItem(l.id);
+    const cv = $('#cPreview');
+    cv.width = r.w; cv.height = r.h;
+    cv.getContext('2d').drawImage(r.canvas, 0, 0);
+    $('#cName').textContent = labelName(l);
+    const info = [`${state.settings.width}×${state.settings.length} mm`];
+    if (r.empty) info.push('étiquette vide : écrivez vos lignes de texte dans le panneau de droite');
+    else if (r.reduced) info.push('texte réduit pour tenir sur l’étiquette');
+    $('#cInfo').textContent = info.join(' · ');
+    const row = document.querySelector(`[data-cid="${l.id}"]`);
+    if (row) { row.querySelector('img').src = thumb(l, r); row.querySelector('b').textContent = labelName(l); }
+    updatePrintAll();
+  }
+
+  const options = (map, cur) => Object.entries(map).map(([v, t]) => `<option value="${v}"${v === String(cur) ? ' selected' : ''}>${esc(t)}</option>`).join('');
+  function sizeOptions(cur) {
+    const list = Libre.SIZES.some(([v]) => v === +cur) ? Libre.SIZES : [...Libre.SIZES, [+cur, `${String(cur).replace('.', ',')} mm`]].sort((a, b) => a[0] - b[0]);
+    return list.map(([v, t]) => `<option value="${v}"${v === +cur ? ' selected' : ''}>${esc(t)}</option>`).join('');
+  }
+  const FONT_NAMES = Object.fromEntries(Object.entries(Libre.FONTS).map(([k, [t]]) => [k, t]));
+  $('#cFrame').innerHTML = options(Libre.FRAMES, 'none');
+  $('#cValign').innerHTML = options(Libre.VALIGNS, 'middle');
+
+  function fillCustomEditor() {
+    const l = customLabel(state.customId);
+    if (!l) return;
+    $('#cTitle').value = l.name || '';
+    $('#cFrame').value = l.frame || 'none';
+    $('#cValign').value = l.valign || 'middle';
+    renderLines(l);
+  }
+  function renderLines(l) {
+    $('#cLines').innerHTML = l.lines.map((x, i) => `
+      <div class="cline" data-i="${i}">
+        <div class="cline-top">
+          <input data-k="text" value="${esc(x.text)}" placeholder="${esc(x.ph || 'Texte de la ligne')}" autocomplete="off">
+          <button type="button" class="ghost small" data-act="del" title="Supprimer cette ligne">✕</button>
+        </div>
+        <div class="cline-opts">
+          <select data-k="size" title="Taille du texte">${sizeOptions(x.size)}</select>
+          <select data-k="font" title="Police">${options(FONT_NAMES, x.font)}</select>
+        </div>
+        <div class="cline-opts">
+          <select data-k="align" title="Alignement">${options(Libre.ALIGNS, x.align)}</select>
+          <label class="tog"><input type="checkbox" data-k="bold"${x.bold ? ' checked' : ''}><b>Gras</b></label>
+          <label class="tog"><input type="checkbox" data-k="italic"${x.italic ? ' checked' : ''}><i>Italique</i></label>
+          <button type="button" class="ghost small" data-act="up" title="Monter cette ligne"${i === 0 ? ' disabled' : ''}>↑</button>
+          <button type="button" class="ghost small" data-act="down" title="Descendre cette ligne"${i === l.lines.length - 1 ? ' disabled' : ''}>↓</button>
+        </div>
+      </div>`).join('') || '<p class="muted small">Aucune ligne : ajoutez-en une.</p>';
+  }
+
+  function changed(l) {
+    l.updatedAt = new Date().toISOString();
+    saveStore();
+    refreshCustom();
+  }
+  $('#cLines').addEventListener('input', (ev) => {
+    const el = ev.target.closest('[data-k]');
+    const card = ev.target.closest('.cline');
+    const l = customLabel(state.customId);
+    if (!el || !card || !l) return;
+    const x = l.lines[+card.dataset.i];
+    const k = el.dataset.k;
+    x[k] = el.type === 'checkbox' ? el.checked : k === 'size' ? +el.value : el.value;
+    changed(l);
+  });
+  $('#cLines').addEventListener('click', (ev) => {
+    const b = ev.target.closest('[data-act]');
+    const card = ev.target.closest('.cline');
+    const l = customLabel(state.customId);
+    if (!b || !card || !l) return;
+    const i = +card.dataset.i;
+    const move = (to) => l.lines.splice(to, 0, l.lines.splice(i, 1)[0]);
+    if (b.dataset.act === 'del') l.lines.splice(i, 1);
+    else if (b.dataset.act === 'up' && i > 0) move(i - 1);
+    else if (b.dataset.act === 'down' && i < l.lines.length - 1) move(i + 1);
+    renderLines(l);
+    changed(l);
+  });
+  $('#btnAddLine').addEventListener('click', () => {
+    const l = customLabel(state.customId);
+    if (!l) return;
+    const last = l.lines[l.lines.length - 1];
+    l.lines.push(newLine(last ? { font: last.font, align: last.align } : {}));
+    renderLines(l);
+    changed(l);
+    const inputs = $$('#cLines [data-k="text"]');
+    inputs[inputs.length - 1].focus();
+  });
+  $('#cTitle').addEventListener('input', () => { const l = customLabel(state.customId); if (l) { l.name = $('#cTitle').value; changed(l); } });
+  $('#cFrame').addEventListener('input', () => { const l = customLabel(state.customId); if (l) { l.frame = $('#cFrame').value; changed(l); } });
+  $('#cValign').addEventListener('input', () => { const l = customLabel(state.customId); if (l) { l.valign = $('#cValign').value; changed(l); } });
+
+  function libreMsg(html) { const el = $('#libreMsg'); el.hidden = !html; el.innerHTML = html || ''; }
+  $('#btnNewLabel').addEventListener('click', () => {
+    const l = blankLabel();
+    labels().push(l);
+    libreMsg('');
+    $('#search').value = '';
+    saveStore();
+    selectCustom(l.id);
+    $('#cLines [data-k="text"]').focus();
+  });
+  $('#btnCDuplicate').addEventListener('click', () => {
+    const l = customLabel(state.customId);
+    if (!l) return;
+    const now = new Date().toISOString();
+    const c = { ...JSON.parse(JSON.stringify(l)), id: newId(), name: l.name ? l.name + ' (copie)' : '', createdAt: now, updatedAt: now };
+    labels().splice(labels().indexOf(l) + 1, 0, c);
+    saveStore();
+    selectCustom(c.id);
+    $('#cLines [data-k="text"]').focus();
+  });
+  let lastDeleted = null;
+  $('#btnCDelete').addEventListener('click', () => {
+    const l = customLabel(state.customId);
+    if (!l) return;
+    const i = labels().indexOf(l);
+    labels().splice(i, 1);
+    lastDeleted = { l, i };
+    state.customId = null;
+    saveStore();
+    renderQueue();
+    renderList();
+    showViews();
+    libreMsg(`« ${esc(labelName(l))} » supprimée. <button type="button" class="ghost small" id="btnUndoDelete">Annuler</button>`);
+  });
+  $('#libreMsg').addEventListener('click', (ev) => {
+    if (!ev.target.closest('#btnUndoDelete') || !lastDeleted) return;
+    labels().splice(Math.min(lastDeleted.i, labels().length), 0, lastDeleted.l);
+    const id = lastDeleted.l.id;
+    lastDeleted = null;
+    libreMsg('');
+    saveStore();
+    selectCustom(id);
+  });
+
+  const qtyOf = (sel) => Math.max(1, Math.min(500, parseInt($(sel).value, 10) || 1));
+  $('#btnCPrint').addEventListener('click', () => doPrint([{ id: state.customId, qty: qtyOf('#cQty') }]));
+  $('#btnCAddQueue').addEventListener('click', () => addToQueue(state.customId, qtyOf('#cQty')));
+  $('#btnPrintAll').addEventListener('click', () => doPrint(printAllItems()));
 
   // ------------------------------------------------------------------ réglages
   const dlg = $('#settings');
@@ -740,6 +1016,7 @@
     dlg.close();
     renderList();
     if (state.selectedId) { fillEditor(); refresh(); }
+    if (state.customId) refreshCustom();
   });
 
   $('#btnPrinterInfo').addEventListener('click', async () => {
@@ -783,7 +1060,7 @@
       a.click();
       a.remove();
       setTimeout(() => URL.revokeObjectURL(a.href), 10000);
-      info.textContent = `Sauvegarde téléchargée : ${Object.keys(pdfs).length} fiches, réglages et étiquettes validées.`;
+      info.textContent = `Sauvegarde téléchargée : ${Object.keys(pdfs).length} fiches, ${labels().length} étiquette${labels().length > 1 ? 's' : ''} libre${labels().length > 1 ? 's' : ''}, réglages et étiquettes validées.`;
     } catch (e) { info.textContent = 'Sauvegarde impossible : ' + e.message; }
   });
 
@@ -796,26 +1073,25 @@
     try {
       const data = JSON.parse(await f.text());
       if (data.app !== 'etiquettes-clp' || !data.store) throw new Error('ce fichier n’est pas une sauvegarde d’Étiquettes CLP');
-      if (!confirm('Remplacer la bibliothèque, les réglages et les étiquettes validées de cet ordinateur par cette sauvegarde ?')) return;
+      if (!confirm('Remplacer la bibliothèque, les réglages, les étiquettes validées et les étiquettes libres de cet ordinateur par cette sauvegarde ?')) return;
       info.textContent = 'Restauration…';
       for (const [id, b] of Object.entries(data.pdfs || {})) await DB.putPdf(id, fromB64(b));
       useStore(data.store);
       for (const id of await DB.pdfIds()) if (!state.store.products[id]) await DB.delPdf(id);
       await saveNow();
       state.selectedId = null;
+      state.customId = null;
       state.queue = [];
       renderQueue();
       renderList();
-      $('#labelView').hidden = true;
-      $('#editor').hidden = true;
-      $('#emptyState').hidden = false;
-      info.textContent = `Sauvegarde du ${new Date(data.date).toLocaleDateString('fr-BE')} restaurée : ${library().length} fiches.`;
+      showViews();
+      info.textContent = `Sauvegarde du ${new Date(data.date).toLocaleDateString('fr-BE')} restaurée : ${library().length} fiches, ${labels().length} étiquette${labels().length > 1 ? 's' : ''} libre${labels().length > 1 ? 's' : ''}.`;
     } catch (e) { info.textContent = 'Restauration impossible : ' + e.message; }
   });
 
   // ------------------------------------------------------------------ démarrage
   function useStore(st) {
-    state.store = { settings: {}, products: {}, history: [], ...(st || {}) };
+    state.store = { settings: {}, products: {}, history: [], labels: [], ...(st || {}) };
     state.settings = { ...DEFAULTS, ...state.store.settings };
     if (!state.settings.quantity) state.settings.quantity = DEFAULTS.quantity;
   }
@@ -842,14 +1118,13 @@
     const st = await DB.get(STORE_KEY).catch(() => null);
     if (!st) return;
     useStore(st);
+    if (state.selectedId && !product(state.selectedId)) state.selectedId = null;
+    if (state.customId && !customLabel(state.customId)) state.customId = null;
     renderList();
     renderQueue();
-    if (state.selectedId && !product(state.selectedId)) {
-      state.selectedId = null;
-      $('#labelView').hidden = true;
-      $('#editor').hidden = true;
-      $('#emptyState').hidden = false;
-    } else if (state.selectedId) { fillEditor(); refresh(); }
+    showViews();
+    if (state.selectedId) { fillEditor(); refresh(); }
+    if (state.customId) { fillCustomEditor(); refreshCustom(); }
   }
   if (channel) channel.onmessage = (ev) => { if (ev.data === 'store') reloadFromOtherWindow(); };
 
@@ -886,7 +1161,9 @@
     } else {
       ensurePrinter(false).catch((e) => log('USB : ' + e.message));
     }
-    renderList();
+    let mode = 'clp';
+    try { mode = localStorage.getItem(MODE_KEY) || 'clp'; } catch (e) { /* stockage refusé : fragrances */ }
+    setMode(mode, { remember: false });
     watchLocalVersion();
     setupInstall();
   }

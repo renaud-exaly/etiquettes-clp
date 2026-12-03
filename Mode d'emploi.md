@@ -37,6 +37,22 @@ Cliquez sur une fragrance dans la bibliothèque, vérifiez l'aperçu et le panne
 puis « Valider et imprimer ». Une fois validée, la fragrance a un bouton « Imprimer » direct dans la liste
 (un clic). « Ajouter à la série » permet d'imprimer plusieurs fragrances d'affilée.
 
+## Étiquettes libres (prix pour les marchés…)
+En haut de la liste, à gauche, l'onglet « Étiquettes libres » sert à créer vos propres étiquettes,
+sans fiche de sécurité : prix pour les marchés, ou tout autre texte.
+
+- « + Nouvelle étiquette vierge » : écrivez le nom de l'article sur la première ligne, le prix sur la deuxième.
+  « + Ajouter une ligne » en ajoute d'autres. Pour chaque ligne : taille, police, gras, italique, alignement,
+  et les flèches ↑ ↓ pour changer l'ordre. En bas : un cadre et la position du texte.
+- Tout est enregistré à chaque modification : l'étiquette reste dans la liste, vous ne la créez qu'une fois.
+- « Dupliquer » fait une copie avec la même présentation : changez juste le nom et le prix pour l'article suivant.
+- Un texte trop long passe à la ligne, ou est un peu réduit pour tenir sur l'étiquette.
+- Le chiffre à droite de chaque étiquette, dans la liste, est son nombre d'exemplaires. « Imprimer toutes »,
+  en bas de la liste, imprime toute la liste d'un coup avec ces nombres. Mettez 0 pour sauter une étiquette.
+- « Supprimer » retire l'étiquette. Le bouton « Annuler » qui apparaît alors la remet.
+- « Ajouter à la série » marche aussi pour ces étiquettes : une série peut mélanger fragrances et prix.
+- Les étiquettes libres font partie de la sauvegarde (Réglages → Sauvegarde).
+
 ## Mises à jour
 Le code de l'app est sur GitHub (dépôt renaud-exaly/etiquettes-clp). Chaque modification envoyée sur GitHub
 est mise en ligne automatiquement en une minute environ. L'app la prend à sa prochaine ouverture (ou Cmd + R).

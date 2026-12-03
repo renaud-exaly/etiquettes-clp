@@ -84,7 +84,7 @@ button.danger { color: var(--bad); border-color: var(--bad); }
 .empty { text-align: center; margin-top: 80px; font-size: 16px; }
 .center h2 { margin: 0 0 10px; }
 .preview-wrap { display: flex; justify-content: center; padding: 16px; background: #ece5d9; border-radius: var(--radius); margin: 12px 0 6px; }
-#preview {
+#preview, #cPreview {
   image-rendering: pixelated; background: #fff; border-radius: 6px;
   box-shadow: 0 1px 2px rgba(0,0,0,.15), 0 6px 18px rgba(0,0,0,.08);
   width: 480px; max-width: 100%; height: auto;
@@ -142,3 +142,23 @@ dialog h2 { margin: 0 0 10px; }
 .list .import-row { display: flex; flex-direction: column; gap: 6px; margin: 0 10px 10px; }
 .list .import-row .import-btn { margin: 0; }
 .import-msg { margin: 0 10px 10px; padding: 6px 8px; border-radius: 6px; background: #f6f0e6; border: 1px solid var(--line); }
+
+/* Étiquettes libres */
+.mode-tabs { display: flex; gap: 3px; margin: 10px 10px 0; padding: 3px; background: #eee6da; border-radius: 9px; }
+.mode-tabs button { flex: 1; background: transparent; color: var(--muted); border: none; border-radius: 7px; padding: 6px 8px; font-size: 13px; }
+.mode-tabs button.on { background: var(--panel); color: var(--accent); font-weight: 600; box-shadow: 0 1px 2px rgba(0,0,0,.12); }
+.prod.lib { gap: 10px; }
+.prod .thumb { width: 64px; height: 48px; flex: none; background: #fff; border: 1px solid var(--line); border-radius: 4px; }
+.prod .copies { display: flex; align-items: center; gap: 3px; margin: 0; color: var(--muted); font-size: 13px; }
+.prod .copies input { width: 54px; margin: 0; padding: 4px 6px; text-align: center; }
+#libreFoot #btnPrintAll { width: 100%; }
+#libreFoot p { margin: 6px 2px 0; }
+.import-msg button { margin-left: 6px; }
+.cline { margin: 6px 0 8px; padding: 8px; background: #fff; border: 1px solid var(--line); border-radius: 8px; }
+.cline-top { display: flex; gap: 6px; }
+.cline-top input { font-size: 15px; }
+.cline-opts { display: flex; gap: 6px; align-items: center; margin-top: 6px; }
+.cline-opts select { flex: 1; min-width: 0; padding: 4px 6px; font-size: 12px; }
+.cline .tog { display: flex; align-items: center; gap: 3px; margin: 0; color: var(--ink); font-size: 12px; white-space: nowrap; }
+.cline .tog input { width: auto; margin: 0; }
+.cline button.small { padding: 3px 8px; }
