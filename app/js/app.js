@@ -6,7 +6,7 @@
   const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
   const DEFAULTS = {
-    width: 40, length: 30, gap: 3, density: 4, margin: 0.8, picto: 14.2, minFont: 0.8, threshold: 170,
+    width: 40, length: 30, gap: 6, density: 4, margin: 0.8, picto: 14.2, minFont: 0.8, threshold: 170,
     customLabel: true, rotate180: false,
     font: 'Arial Narrow, Helvetica Neue, Arial, sans-serif',
     usage: 'flacon', titlePrefix: 'Fragrance', quantity: '15 ml', supplier: '', showCodes: false, customTexts: {},

@@ -46,7 +46,7 @@ Sur un autre ordinateur, ouvrez l'adresse ci-dessus dans Chrome, puis Réglages 
 
 ## Premier test : si l'impression n'est pas bien placée
 - À l'envers : Réglages → Étiquette → cochez « Retourner l'impression (180°) ».
-- Décalée d'une étiquette à l'autre : ajustez « Espace entre étiquettes » (3 mm par défaut).
+- Décalée de plus en plus d'une étiquette à l'autre : Réglages → Étiquette → « Espace entre étiquettes » doit être le même que dans l'app Katasymbol (6 mm pour vos rouleaux).
 - Trop pâle ou trop foncée : « Densité d'impression » (1 à 5).
 
 ## Bluetooth
