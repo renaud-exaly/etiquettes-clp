@@ -1,7 +1,8 @@
 #!/bin/bash
 # Installe (ou met à jour) « Étiquettes CLP » dans le dossier Applications.
-# Usage : bash installation/installer.sh [--hors-ligne] [dossier de destination, /Applications par défaut]
-# Par défaut, l'icône ouvre la version en ligne (GitHub Pages) dans sa propre fenêtre Chrome.
+# Usage : bash installation/installer.sh --hors-ligne [dossier de destination, /Applications par défaut]
+# La version en ligne s'installe depuis Chrome (bouton « Installer l'app ») : c'est une vraie app Chrome.
+# --raccourci crée seulement une icône qui ouvre la version en ligne dans une fenêtre Chrome (déconseillé).
 # Avec --hors-ligne, l'app contient un petit serveur local et l'interface, et fonctionne sans GitHub.
 # Les fiches, réglages et étiquettes validées restent dans Chrome (une bibliothèque par version).
 set -euo pipefail
@@ -9,6 +10,13 @@ set -euo pipefail
 APP_URL="https://renaud-exaly.github.io/etiquettes-clp/"
 MODE="en-ligne"
 if [ "${1:-}" = "--hors-ligne" ]; then MODE="hors-ligne"; shift; fi
+if [ "$MODE" = "en-ligne" ] && [ "${1:-}" != "--raccourci" ]; then
+  echo "Pour la version en ligne, il n'y a rien à installer ici : ouvrez $APP_URL dans Chrome"
+  echo "et cliquez sur « Installer l'app » (Chrome crée alors une vraie app, avec son icône et sa fenêtre)."
+  echo "Version sans GitHub : bash installation/installer.sh --hors-ligne"
+  exit 0
+fi
+[ "${1:-}" = "--raccourci" ] && shift
 
 SRC="$(cd "$(dirname "$0")/.." && pwd)"
 DEST_DIR="${1:-/Applications}"

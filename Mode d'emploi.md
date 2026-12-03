@@ -1,13 +1,13 @@
 # Étiquettes CLP – mode d'emploi
 
-## Lancer l'app
+## Installer et lancer l'app
 L'app est en ligne : **https://renaud-exaly.github.io/etiquettes-clp/**
-Sur ce Mac, ouvrez simplement **Étiquettes CLP** depuis le dossier Applications, le Launchpad ou Spotlight
-(Cmd + espace, tapez « étiquettes ») : elle s'ouvre dans sa propre fenêtre Google Chrome.
-Pour l'avoir sous la main, glissez-la depuis Applications dans le Dock.
-Elle a besoin de Chrome (ou Edge), pas de Safari : c'est ce qui permet de parler à l'imprimante,
-et d'une connexion à Internet.
-Gardez une seule fenêtre de l'app ouverte (un nouveau clic sur l'icône en ouvre une autre).
+Ouvrez cette adresse dans Google Chrome et cliquez sur **Installer l'app**, en haut à droite (ou sur l'icône
+d'installation à droite de la barre d'adresse). Chrome en fait une vraie application « Étiquettes CLP »,
+comme vos autres web apps : sa propre icône, sa propre fenêtre, et elle s'ouvre même sans connexion.
+Ensuite, ouvrez-la depuis le Launchpad, Spotlight (Cmd + espace, « étiquettes ») ou le Dock
+(clic droit sur l'icône pendant qu'elle est ouverte → Options → Garder dans le Dock).
+Elle a besoin de Chrome (ou Edge), pas de Safari : c'est ce qui permet de parler à l'imprimante.
 
 ## La bibliothèque de fiches de sécurité
 L'app n'a pas besoin d'Odoo : elle garde sa propre bibliothèque de fiches de sécurité (PDF).
@@ -39,7 +39,7 @@ puis « Valider et imprimer ». Une fois validée, la fragrance a un bouton « I
 
 ## Mises à jour
 Le code de l'app est sur GitHub (dépôt renaud-exaly/etiquettes-clp). Chaque modification envoyée sur GitHub
-est mise en ligne automatiquement en une minute environ. Rechargez la fenêtre (Cmd + R) pour l'avoir.
+est mise en ligne automatiquement en une minute environ. L'app la prend à sa prochaine ouverture (ou Cmd + R).
 Vos fiches, réglages et étiquettes validées ne sont pas touchés : ils restent dans Chrome, sur cet ordinateur.
 Sur un autre ordinateur, ouvrez l'adresse ci-dessus dans Chrome, puis Réglages → Sauvegarde →
 « Restaurer une sauvegarde » avec une sauvegarde faite sur ce Mac.
