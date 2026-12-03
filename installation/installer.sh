@@ -1,9 +1,14 @@
 #!/bin/bash
 # Installe (ou met à jour) « Étiquettes CLP » dans le dossier Applications.
-# Usage : bash installation/installer.sh [dossier de destination, /Applications par défaut]
-# L'app installée est autonome : elle contient le serveur et l'interface.
-# Les réglages et les données restent dans ~/Library/Application Support/Etiquettes CLP.
+# Usage : bash installation/installer.sh [--hors-ligne] [dossier de destination, /Applications par défaut]
+# Par défaut, l'icône ouvre la version en ligne (GitHub Pages) dans sa propre fenêtre Chrome.
+# Avec --hors-ligne, l'app contient un petit serveur local et l'interface, et fonctionne sans GitHub.
+# Les fiches, réglages et étiquettes validées restent dans Chrome (une bibliothèque par version).
 set -euo pipefail
+
+APP_URL="https://renaud-exaly.github.io/etiquettes-clp/"
+MODE="en-ligne"
+if [ "${1:-}" = "--hors-ligne" ]; then MODE="hors-ligne"; shift; fi
 
 SRC="$(cd "$(dirname "$0")/.." && pwd)"
 DEST_DIR="${1:-/Applications}"
@@ -26,6 +31,17 @@ trap 'rm -rf "$TMP"' EXIT
 APP="$TMP/$NAME"
 RES="$APP/Contents/Resources"
 
+if [ "$MODE" = "en-ligne" ]; then
+cat > "$TMP/lanceur.applescript" <<AS
+-- Étiquettes CLP (Bougies des Dunes) : ouvre l'app en ligne dans sa propre fenêtre Google Chrome.
+set appUrl to "$APP_URL"
+try
+  do shell script "open -na 'Google Chrome' --args --app=" & quoted form of appUrl
+on error
+  open location appUrl
+end try
+AS
+else
 cat > "$TMP/lanceur.applescript" <<'AS'
 -- Étiquettes CLP (Bougies des Dunes) : lance le serveur local s'il ne tourne pas déjà,
 -- puis ouvre la fenêtre de l'app dans Google Chrome.
@@ -35,12 +51,15 @@ set logDir to (POSIX path of (path to home folder)) & "Library/Application Suppo
 -- sinon le lanceur attendrait la fin du serveur et resterait bloqué.
 do shell script "mkdir -p " & quoted form of logDir & "; cd " & quoted form of serverDir & " || exit 1; nohup /usr/bin/python3 -B server.py >> " & quoted form of (logDir & "/serveur.log") & " 2>&1 < /dev/null &"
 AS
+fi
 osacompile -o "$APP" "$TMP/lanceur.applescript"
 
-# Serveur + interface
-mkdir -p "$RES/serveur"
-cp "$SRC/server.py" "$RES/serveur/"
-rsync -a --exclude '.DS_Store' --exclude '__pycache__' "$SRC/app" "$RES/serveur/"
+if [ "$MODE" = "hors-ligne" ]; then
+  # Serveur + interface
+  mkdir -p "$RES/serveur"
+  cp "$SRC/server.py" "$RES/serveur/"
+  rsync -a --exclude '.DS_Store' --exclude '__pycache__' "$SRC/app" "$RES/serveur/"
+fi
 
 # Icône
 osascript -l JavaScript "$SRC/installation/icone.js" "$TMP/icone.png" >/dev/null
@@ -62,4 +81,4 @@ codesign --force --deep -s - "$APP"
 rm -rf "$DEST"
 ditto "$APP" "$DEST"
 touch "$DEST"
-echo "Installé : $DEST (version $VERSION)"
+echo "Installé : $DEST (version $VERSION, $MODE)"

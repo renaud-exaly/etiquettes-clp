@@ -1,10 +1,12 @@
 # Étiquettes CLP – mode d'emploi
 
 ## Lancer l'app
-Ouvrez **Étiquettes CLP** depuis le dossier Applications, le Launchpad ou Spotlight (Cmd + espace,
-tapez « étiquettes »). Pour l'avoir sous la main, glissez-la depuis Applications dans le Dock.
-L'app s'ouvre dans sa propre fenêtre Google Chrome (adresse http://localhost:8732).
-Elle a besoin de Chrome (ou Edge), pas de Safari : c'est ce qui permet de parler à l'imprimante.
+L'app est en ligne : **https://renaud-exaly.github.io/etiquettes-clp/**
+Sur ce Mac, ouvrez simplement **Étiquettes CLP** depuis le dossier Applications, le Launchpad ou Spotlight
+(Cmd + espace, tapez « étiquettes ») : elle s'ouvre dans sa propre fenêtre Google Chrome.
+Pour l'avoir sous la main, glissez-la depuis Applications dans le Dock.
+Elle a besoin de Chrome (ou Edge), pas de Safari : c'est ce qui permet de parler à l'imprimante,
+et d'une connexion à Internet.
 Gardez une seule fenêtre de l'app ouverte (un nouveau clic sur l'icône en ouvre une autre).
 
 ## La bibliothèque de fiches de sécurité
@@ -26,6 +28,7 @@ remet tout en place, par exemple sur un autre ordinateur ou après avoir vidé l
 ## Première utilisation
 1. **Imprimante** : quittez l'app Katasymbol, puis cliquez sur « Connecter en USB » et choisissez l'imprimante
    dans la fenêtre de Chrome. La prochaine fois, elle se reconnecte toute seule.
+   (À faire une fois pour la version en ligne, même si l'imprimante était déjà connectée à l'ancienne version.)
 2. **Contenu** : Réglages → Contenu : remplissez les coordonnées du fournisseur (obligatoires) et vérifiez
    la contenance par défaut (15 ml).
 
@@ -34,10 +37,12 @@ Cliquez sur une fragrance dans la bibliothèque, vérifiez l'aperçu et le panne
 puis « Valider et imprimer ». Une fois validée, la fragrance a un bouton « Imprimer » direct dans la liste
 (un clic). « Ajouter à la série » permet d'imprimer plusieurs fragrances d'affilée.
 
-## Mettre à jour l'app du Mac (après une modification)
-Le dossier « Etiquettes CLP » contient le code source. Pour installer une nouvelle version dans Applications :
-changez le numéro `VERSION` en haut de server.py, puis lancez `bash installation/installer.sh` depuis ce dossier.
-La fenêtre ouverte se recharge d'elle-même dans les 30 secondes. Vos données ne sont pas touchées.
+## Mises à jour
+Le code de l'app est sur GitHub (dépôt renaud-exaly/etiquettes-clp). Chaque modification envoyée sur GitHub
+est mise en ligne automatiquement en une minute environ. Rechargez la fenêtre (Cmd + R) pour l'avoir.
+Vos fiches, réglages et étiquettes validées ne sont pas touchés : ils restent dans Chrome, sur cet ordinateur.
+Sur un autre ordinateur, ouvrez l'adresse ci-dessus dans Chrome, puis Réglages → Sauvegarde →
+« Restaurer une sauvegarde » avec une sauvegarde faite sur ce Mac.
 
 ## Premier test : si l'impression n'est pas bien placée
 - À l'envers : Réglages → Étiquette → cochez « Retourner l'impression (180°) ».
