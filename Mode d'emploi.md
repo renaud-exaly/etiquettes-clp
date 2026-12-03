@@ -1,0 +1,79 @@
+# Étiquettes CLP – mode d'emploi
+
+## Lancer l'app
+Ouvrez **Étiquettes CLP** depuis le dossier Applications, le Launchpad ou Spotlight (Cmd + espace,
+tapez « étiquettes »). Pour l'avoir sous la main, glissez-la depuis Applications dans le Dock.
+L'app s'ouvre dans sa propre fenêtre Google Chrome (adresse http://localhost:8732).
+Elle a besoin de Chrome (ou Edge), pas de Safari : c'est ce qui permet de parler à l'imprimante.
+Gardez une seule fenêtre de l'app ouverte (un nouveau clic sur l'icône en ouvre une autre).
+
+## La bibliothèque de fiches de sécurité
+L'app n'a pas besoin d'Odoo : elle garde sa propre bibliothèque de fiches de sécurité (PDF).
+- **Tout ajouter d'un coup** : « + Importer un dossier de fiches », puis choisissez le dossier
+  « Fiches de sécurité ». Toutes les fiches PDF sont lues en quelques secondes. Le sous-dossier
+  « Archives » est ignoré. Vous pouvez aussi glisser le dossier dans la fenêtre de l'app.
+- **Ajouter une ou quelques fiches** : « + Ajouter des PDF », ou glissez les PDF dans la fenêtre.
+- **Nouvelle version d'une fiche** : importez-la simplement. Si elle porte le même nom qu'une fiche
+  de la bibliothèque, elle la remplace, et l'étiquette est à revalider.
+- **Retirer une fiche** : « Retirer cette fiche de la bibliothèque », en bas du panneau de droite.
+- Le lien « Fiche : … » du panneau de droite ouvre le PDF.
+
+La bibliothèque, vos réglages et vos étiquettes validées sont gardés par Chrome, sur cet ordinateur.
+Ils ne partent pas sur Internet. **Faites une sauvegarde de temps en temps** : Réglages → Sauvegarde →
+« Télécharger une sauvegarde ». Ce fichier unique contient tout (fiches comprises). « Restaurer une sauvegarde »
+remet tout en place, par exemple sur un autre ordinateur ou après avoir vidé les données de Chrome.
+
+## Première utilisation
+1. **Imprimante** : quittez l'app Katasymbol, puis cliquez sur « Connecter en USB » et choisissez l'imprimante
+   dans la fenêtre de Chrome. La prochaine fois, elle se reconnecte toute seule.
+2. **Contenu** : Réglages → Contenu : remplissez les coordonnées du fournisseur (obligatoires) et vérifiez
+   la contenance par défaut (15 ml).
+
+## Imprimer
+Cliquez sur une fragrance dans la bibliothèque, vérifiez l'aperçu et le panneau de droite,
+puis « Valider et imprimer ». Une fois validée, la fragrance a un bouton « Imprimer » direct dans la liste
+(un clic). « Ajouter à la série » permet d'imprimer plusieurs fragrances d'affilée.
+
+## Mettre à jour l'app du Mac (après une modification)
+Le dossier « Etiquettes CLP » contient le code source. Pour installer une nouvelle version dans Applications :
+changez le numéro `VERSION` en haut de server.py, puis lancez `bash installation/installer.sh` depuis ce dossier.
+La fenêtre ouverte se recharge d'elle-même dans les 30 secondes. Vos données ne sont pas touchées.
+
+## Premier test : si l'impression n'est pas bien placée
+- À l'envers : Réglages → Étiquette → cochez « Retourner l'impression (180°) ».
+- Décalée d'une étiquette à l'autre : ajustez « Espace entre étiquettes » (3 mm par défaut).
+- Trop pâle ou trop foncée : « Densité d'impression » (1 à 5).
+
+## Bluetooth
+Le bouton Bluetooth est expérimental : le protocole Bluetooth de l'imprimante n'est pas documenté.
+L'USB-C est la connexion fiable.
+
+## Moins de texte, texte plus grand
+Réglages → Contenu :
+- « Flacons de 125 ml ou moins » (coché par défaut) : applique la dérogation CLP de l'annexe I, 1.5.2.
+  Les mentions d'irritation de la peau et des yeux (H315, H319), d'inflammabilité (H225, H226, H228)
+  et de toxicité aquatique (H400, H410, H411) sont omises, avec leurs conseils de prudence.
+  Les pictogrammes restent.
+- « Nombre maximum de conseils de prudence » (6 par défaut) : l'app garde les plus utiles au consommateur.
+  Dans le panneau de droite, cochez ou décochez pour changer ce choix.
+- « Quand la place manque, réduire l'étiquette au strict nécessaire » (coché par défaut) : si le texte
+  est plus petit que la « Taille de texte visée » (1,6 mm par défaut), l'app réduit dans cet ordre,
+  et s'arrête dès que la taille visée est atteinte :
+  1. mise en page plus serrée (marges et interlignes réduits, adresse du fournisseur sur une ligne) ;
+  2. noms usuels des substances quand la fiche les donne entre parenthèses
+     (par exemple « iso e super » au lieu du nom chimique complet) ;
+  3. « Contient » limité aux 4 premières substances de la liste : mettez les plus importantes en premier
+     dans le panneau de droite ;
+  4. moins de conseils de prudence, jusqu'au « Minimum de conseils de prudence » (4 par défaut).
+  Ce qui a été retiré est indiqué au-dessus de l'aperçu.
+  La taille affichée (« Texte 1,60 mm ») est la taille de la police. Les minuscules en font à peu près
+  la moitié, soit environ 0,8 mm pour 1,6 mm. Le règlement CLP révisé (2024/2865) demande des minuscules
+  d'au moins 1,2 mm pour les emballages de 0,5 l ou moins. Il faudrait une police d'environ 2,3 mm,
+  ce qui ne tient pas sur 40×30 mm avec toutes les mentions obligatoires.
+
+## Points d'attention CLP
+- L'imprimante n'imprime qu'en noir : le cadre des pictogrammes doit normalement être rouge
+  (étiquettes pré-imprimées avec losanges rouges, par exemple).
+- Sur 40×30 mm, le texte devient très petit quand une fiche a beaucoup de mentions : l'app le signale.
+- L'étiquette reprend la fiche de sécurité de la bibliothèque : si la fiche est celle d'une
+  bougie à 10 %, elle ne convient pas pour un flacon de parfum pur (l'app le signale aussi).
